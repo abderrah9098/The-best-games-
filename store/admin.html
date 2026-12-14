@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4338ca">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="إدارة المتجر">
+  <meta name="robots" content="noindex">
+  <title>إدارة المتجر</title>
+  <link rel="manifest" href="manifest-admin.json">
+  <link rel="icon" href="icons/admin-192.png">
+  <link rel="apple-touch-icon" href="icons/admin-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin">
+  <!-- شاشة الدخول -->
+  <div id="loginScreen" class="hidden">
+    <form id="loginForm" class="card login">
+      <div class="logo">🔐</div>
+      <h2>لوحة تحكم المتجر</h2>
+      <p class="muted" style="text-align:center;margin-top:0">سجّل الدخول للمتابعة</p>
+      <div id="demoNote" class="demo-note hidden">وضع التجربة: كلمة المرور هي <b dir="ltr">admin123</b></div>
+      <label class="field" id="emailField"><span>البريد الإلكتروني</span><input name="email" type="email" dir="ltr" autocomplete="username"></label>
+      <label class="field"><span>كلمة المرور</span><input name="password" type="password" dir="ltr" required autocomplete="current-password"></label>
+      <div id="loginError" class="error"></div>
+      <button class="btn block" type="submit">دخول</button>
+    </form>
+  </div>
+
+  <!-- التطبيق -->
+  <div id="app" class="hidden">
+    <header class="topbar">
+      <h1>⚙️ إدارة المتجر</h1>
+      <a class="icon-btn" href="index.html" target="_blank" aria-label="عرض المتجر" style="text-decoration:none">👁️</a>
+      <button class="icon-btn" id="logoutBtn" aria-label="خروج">🚪</button>
+    </header>
+
+    <main>
+      <!-- الطلبات -->
+      <section id="view-orders">
+        <div class="stats">
+          <div class="card stat"><b id="statNew">0</b><span>طلبات جديدة</span></div>
+          <div class="card stat"><b id="statToday">0</b><span>طلبات اليوم</span></div>
+          <div class="card stat"><b id="statSales">0</b><span>مبيعات اليوم</span></div>
+        </div>
+        <div id="statusChips" class="chips"></div>
+        <div id="ordersList" class="list"></div>
+      </section>
+
+      <!-- المنتجات -->
+      <section id="view-products" class="hidden">
+        <div class="row" style="align-items:center;margin-bottom:12px">
+          <div class="section-title" style="margin:0">🏷️ المنتجات <span id="productCount" class="muted small"></span></div>
+          <button class="btn sm" id="addProductBtn" style="flex:0 0 auto">+ منتج جديد</button>
+        </div>
+        <input id="productSearch" class="search" type="search" placeholder="ابحث في المنتجات..." style="margin-bottom:12px">
+        <div id="productsList" class="list"></div>
+      </section>
+
+      <!-- الإعدادات -->
+      <section id="view-settings" class="hidden">
+        <div class="section-title">⚙️ إعدادات المتجر</div>
+        <form id="settingsForm" class="card" style="padding:16px">
+          <label class="field"><span>اسم المتجر</span><input name="storeName" required maxlength="60"></label>
+          <div class="row">
+            <label class="field"><span>العملة</span><input name="currency" required maxlength="10"></label>
+            <label class="field"><span>رسوم التوصيل</span><input name="deliveryFee" type="number" min="0" step="0.01"></label>
+          </div>
+          <label class="field"><span>شريط الإعلانات (اختياري)</span><input name="announcement" maxlength="160" placeholder="مثال: خصم 10% على كل الطلبات"></label>
+          <label class="switch"><span>المتجر مفتوح ويستقبل طلبات</span><input type="checkbox" name="open"></label>
+          <button class="btn block" type="submit">حفظ الإعدادات</button>
+        </form>
+        <p id="modeNote" class="muted small" style="text-align:center;margin-top:16px"></p>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button data-view="orders" class="active"><span class="ico">📋</span>الطلبات<span id="newBadge" class="nav-badge hidden"></span></button>
+      <button data-view="products"><span class="ico">🏷️</span>المنتجات</button>
+      <button data-view="settings"><span class="ico">⚙️</span>الإعدادات</button>
+    </nav>
+  </div>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

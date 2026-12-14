@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="المتجر">
+  <title>المتجر</title>
+  <link rel="manifest" href="manifest-user.json">
+  <link rel="icon" href="icons/user-192.png">
+  <link rel="apple-touch-icon" href="icons/user-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="storeName">المتجر</h1>
+    <button class="icon-btn" id="cartTopBtn" aria-label="السلة">🛒</button>
+  </header>
+  <div id="announce" class="announce hidden"></div>
+  <div id="closedBanner" class="closed-banner hidden">المتجر مغلق حالياً ولا يستقبل طلبات</div>
+
+  <main>
+    <!-- المتجر -->
+    <section id="view-shop">
+      <input id="search" class="search" type="search" placeholder="ابحث عن منتج...">
+      <div id="chips" class="chips"></div>
+      <div id="grid" class="grid"></div>
+    </section>
+
+    <!-- السلة -->
+    <section id="view-cart" class="hidden">
+      <div class="section-title">🛒 سلة المشتريات</div>
+      <div id="cartList" class="list"></div>
+      <div id="cartSummary"></div>
+    </section>
+
+    <!-- طلباتي -->
+    <section id="view-orders" class="hidden">
+      <div class="section-title">📦 طلباتي</div>
+      <div id="ordersList" class="list"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button data-view="shop" class="active"><span class="ico">🏪</span>المتجر</button>
+    <button data-view="cart"><span class="ico">🛒</span>السلة<span id="cartBadge" class="nav-badge hidden"></span></button>
+    <button data-view="orders"><span class="ico">📦</span>طلباتي</button>
+  </nav>
+
+  <script type="module" src="js/user.js"></script>
+</body>
+</html>
