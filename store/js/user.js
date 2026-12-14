@@ -1,4 +1,4 @@
-import { getDB, DEFAULT_SETTINGS } from './db.js';
+import { getDB, isDemo, DEFAULT_SETTINGS } from './db.js';
 import {
   $, $$, esc, money, formatDate, statusBadge, productImage, toast, openSheet, closeSheet,
   registerSW, STATUSES, STATUS_FLOW,
@@ -27,6 +27,7 @@ init();
 async function init() {
   registerSW();
   db = await getDB();
+  $('#demoAdminLink').classList.toggle('hidden', !isDemo);
   db.watchSettings((s) => { state.settings = s; renderHeader(); renderShop(); renderCart(); });
   db.watchProducts((list) => { state.products = list; renderShop(); renderCart(); });
   state.myOrderIds.forEach(watchMyOrder);

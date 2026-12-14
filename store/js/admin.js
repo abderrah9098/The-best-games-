@@ -247,8 +247,13 @@ function openProductForm(p = null) {
     }
   });
 
-  sheet.querySelector('#deleteBtn')?.addEventListener('click', async () => {
-    if (!confirm(`حذف "${p.name}"؟`)) return;
+  sheet.querySelector('#deleteBtn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (!btn.dataset.armed) { // ضغطة أولى للتنبيه، والثانية للحذف
+      btn.dataset.armed = '1';
+      btn.textContent = 'اضغط مرة أخرى لتأكيد الحذف';
+      return;
+    }
     try { await db.deleteProduct(p.id); closeSheet(); toast('تم حذف المنتج'); }
     catch { toast('تعذّر الحذف'); }
   });
