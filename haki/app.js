@@ -51,6 +51,7 @@ function engine() {
 const ERR = {
   code: 'رمز الدخول لم يعد صالحًا. افتح «انسخ صوتك» وسجّل الدخول من جديد.',
   voice: 'تسجيل صوتك غير واضح أو قصير. أعد التسجيل من «انسخ صوتك».',
+  quota: 'انتهت الحصة المجانية لنسخ الصوت اليوم. جرّب غدًا، أو اختر صوتًا آخر.',
   server: 'سيرفر نسخ الصوت لا يجيب الآن. جرّب بعد قليل، أو اختر صوتًا آخر.',
   empty: 'اكتب نصًا فيه كلمات أولًا.',
   network: 'انقطع تحميل محرك الصوت. تأكد من الإنترنت ثم اضغط «حوّل إلى صوت» مرة أخرى.',
@@ -134,5 +135,5 @@ function ad() {
   const el = document.createElement('script'); el.async = true; el.crossOrigin = 'anonymous'; el.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(c); document.head.append(el);
   const ins = document.createElement('ins'); ins.className = 'adsbygoogle'; ins.style.display = 'block'; Object.assign(ins.dataset, { adClient: c, adSlot: s, adFormat: 'auto', fullWidthResponsive: 'true' }); $('ad').append(ins); $('ad').hidden = false; (self.adsbygoogle = self.adsbygoogle || []).push({});
 }
-if (self.HAKI_CONFIG && HAKI_CONFIG.cloning) { const s = document.createElement('script'); s.src = 'clone.js'; document.body.append(s); }
+if (self.HAKI_CONFIG && HAKI_CONFIG.cloning) { const s = document.createElement('script'); s.src = 'remote.js'; s.onload = () => { const c = document.createElement('script'); c.src = 'clone.js'; document.body.append(c); }; document.body.append(s); }
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !self.HakiApp) navigator.serviceWorker.register('sw.js');

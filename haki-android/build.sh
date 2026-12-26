@@ -10,7 +10,7 @@ cp -r "$here"/../haki/. "$w/assets/haki/"; rm -rf "$w/assets/haki/tests" "$w/ass
 if [ "${CLONING:-0}" = 1 ]; then
   cp "$here/AndroidManifest.xml" "$w/"; sed -i "s/cloning: false/cloning: true/" "$w/assets/haki/config.js"; grep -q "cloning: true" "$w/assets/haki/config.js"
 else
-  sed "/cloning:start/,/cloning:end/d" "$here/AndroidManifest.xml" > "$w/AndroidManifest.xml"; rm "$w/assets/haki/clone.js"
+  sed "/cloning:start/,/cloning:end/d" "$here/AndroidManifest.xml" > "$w/AndroidManifest.xml"; rm "$w/assets/haki/clone.js" "$w/assets/haki/remote.js"
 fi
 aapt package -f -m -J "$w/gen" -M "$w/AndroidManifest.xml" -S "$here/res" -A "$w/assets" -I "$RES_JAR" -F "$w/a.apk"
 javac -nowarn --release 8 -encoding UTF-8 -classpath "$ANDROID_JAR" -d "$w/classes" "$w"/gen/ma/haki/app/R.java "$here"/src/ma/haki/app/*.java

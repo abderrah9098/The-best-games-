@@ -3,13 +3,18 @@
 const LEAST = 5, MOST = 14; // seconds
 // The server needs the exact words of the sample, so the reader must say this and nothing else. It also records their consent.
 const PASSAGE = 'هاد الصوت ديالي، وأنا موافق على النسخ ديالو فتطبيق حكي. اليوم الجو زوين، وكنقرا هاد النص بصوتي الطبيعي وبلا زربة.';
-const SERVER = () => (HAKI_CONFIG.cloneServer || mem.get('server', '')).replace(/\/+$/, '');
+const SERVER = () => address(HAKI_CONFIG.cloneServer || mem.get('server', ''));
+// Accepts the page link of a Hugging Face Space too, since that is what people copy.
+function address(t) {
+  t = t.trim().replace(/[/?#]+$/, ''); const m = /huggingface\.co\/spaces\/([^/]+)\/([^/?#]+)/.exec(t);
+  return m ? `https://${m[1]}-${m[2]}.hf.space`.toLowerCase().replace(/[_.](?=.*\.hf\.space$)/g, '-') : t;
+}
 
 document.body.insertAdjacentHTML('beforeend', `<dialog id="clone" aria-labelledby="cloneTitle">
   <div class="head"><h2 id="cloneTitle">انسخ صوتك</h2><button type="button" class="link" id="cloneClose">إغلاق</button></div>
   <form id="codeForm">
     <p>هذه الميزة في مرحلة التجربة، وتحتاج رمز دخول.</p>
-    <label class="field" id="serverField">عنوان السيرفر<input id="server" type="url" dir="ltr" placeholder="https://" autocomplete="off"></label>
+    <label class="field" id="serverField">عنوان السيرفر<input id="server" type="text" inputmode="url" dir="ltr" placeholder="https://" autocomplete="off"></label>
     <label class="field">رمز الدخول<input id="code" type="password" dir="ltr" autocomplete="off" required></label>
     <p><button class="go" id="codeGo">دخول</button></p>
   </form>
@@ -81,15 +86,12 @@ $('cloneOpen').onclick = () => { oops(); paint(); $('clone').showModal(); };
 $('cloneClose').onclick = () => $('clone').close();
 $('clone').onclose = () => { stopRec(); $('heard').pause(); };
 $('codeForm').onsubmit = async e => {
-  e.preventDefault(); oops(); const code = $('code').value.trim(), url = (HAKI_CONFIG.cloneServer || $('server').value.trim()).replace(/\/+$/, '');
+  e.preventDefault(); oops(); const code = $('code').value.trim(), url = address(HAKI_CONFIG.cloneServer || $('server').value);
   if (!/^https:\/\/|^http:\/\/localhost/.test(url)) return oops('عنوان السيرفر يجب أن يبدأ بـ https://');
   if (!/^[\x21-\x7e]+$/.test(code)) return oops('رمز الدخول فيه حروف غير صالحة.');
   $('codeGo').disabled = true;
-  try {
-    const r = await fetch(url + '/check', { method: 'POST', headers: { authorization: 'Bearer ' + code } });
-    if (r.status === 401) oops('رمز الدخول غير صحيح.'); else if (!r.ok) oops('السيرفر لا يعمل الآن. جرّب بعد قليل.');
-    else { mem.set('server', url); mem.set('code', code); $('code').value = ''; paint(); }
-  } catch { oops('تعذّر الاتصال بالسيرفر. تأكد من العنوان والإنترنت.'); }
+  try { await hakiCall(url, 'check', [code]); mem.set('server', url); mem.set('code', code); $('code').value = ''; paint(); }
+  catch (err) { console.error(err.message); oops(err.code === 'code' ? 'رمز الدخول غير صحيح.' : 'السيرفر لا يجيب. إذا كان نائمًا فقد أيقظته الآن: انتظر دقيقتين ثم جرّب. وتأكد من العنوان.'); }
   $('codeGo').disabled = false;
 };
 $('codeForget').onclick = () => { mem.set('code', ''); oops(); paint(); };
@@ -106,10 +108,10 @@ $('cloneForm').onsubmit = e => {
 };
 
 /* Called by app.js when a cloned voice is selected. */
-async function speakClone(req) {
+function speakClone(req) {
   const c = clones().find(x => 'c:' + x.id === req.voice);
   if (req.lang !== 'ar') { finish(); return fail('', 'صوتك المنسوخ يتكلم الدارجة والعربية فقط حاليًا.'); }
   if (!c || !mem.get('code', '') || !SERVER()) { finish(); return $('cloneOpen').click(); }
-  engine().postMessage({ type: 'clone', text: req.text, lang: 'ar', speed: Math.min(1.5, Math.max(.7, req.speed / 1.05)), server: SERVER(), code: mem.get('code', ''), voice: await (await fetch(c.voice)).blob(), said: c.said });
+  engine().postMessage({ type: 'clone', text: req.text, lang: 'ar', speed: Math.min(1.5, Math.max(.7, req.speed / 1.05)), server: SERVER(), code: mem.get('code', ''), voice: c.voice.slice(c.voice.indexOf(',') + 1), said: c.said });
 }
 paint();

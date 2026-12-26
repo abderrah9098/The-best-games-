@@ -96,10 +96,10 @@ function toMp3(pcm, rate) {
 }
 // One sentence in a cloned voice, from haki-server/.
 async function speakRemote(text, m) {
-  const f = new FormData(); f.append('voice', m.voice, 'voice'); f.append('voice_text', m.said); f.append('text', text); f.append('speed', m.speed);
-  const r = await fetch(m.server + '/speak', { method: 'POST', body: f, headers: { authorization: 'Bearer ' + m.code } });
-  if (!r.ok) throw Object.assign(new Error('server ' + r.status), { code: { 401: 'code', 422: 'voice' }[r.status] || 'server' });
-  return Float32Array.from(new Int16Array(await r.arrayBuffer()), v => v / 32768);
+  if (!self.hakiCall) importScripts('remote.js');
+  const bin = atob((await hakiCall(m.server, 'speak', [m.code, m.voice, m.said, text, m.speed])).sound), i16 = new Int16Array(bin.length / 2);
+  for (let i = 0; i < i16.length; i++) i16[i] = bin.charCodeAt(2 * i) | bin.charCodeAt(2 * i + 1) << 8;
+  return Float32Array.from(i16, v => v / 32768);
 }
 self.onmessage = async ({ data: m }) => {
   if (m.type === 'cancel') { job++; return; }
