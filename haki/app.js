@@ -80,6 +80,11 @@ function show(rec, scroll) {
   spans = [...$('words').children]; $('result').hidden = false; $('wave').setAttribute('aria-valuemax', Math.round(rec.duration));
   ad(); draw(); if (scroll) $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
 }
+// Inside the Android app links to blobs cannot download, so hand the file to the app.
+if (self.HakiApp) for (const id of ['mp3', 'srt']) $(id).onclick = async e => {
+  e.preventDefault(); const a = e.currentTarget, blob = await (await fetch(a.href)).blob(), r = new FileReader();
+  r.onload = () => HakiApp.save(a.download, id === 'mp3' ? 'audio/mpeg' : 'application/x-subrip', r.result.slice(r.result.indexOf(',') + 1)); r.readAsDataURL(blob);
+};
 let last = -2;
 function draw() {
   if (!cur) return; const c = $('wave'), r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (!w) return;
@@ -121,8 +126,8 @@ list();
 /* ---------- ads: nothing is loaded until config.js is filled in ---------- */
 let adDone = false;
 function ad() {
-  const { adsenseClient: c, adsenseSlot: s } = self.HAKI_CONFIG || {}; if (adDone || !c || !s) return; adDone = true;
+  const { adsenseClient: c, adsenseSlot: s } = self.HAKI_CONFIG || {}; if (adDone || !c || !s || self.HakiApp) return; /* AdSense is for websites; apps need AdMob */ adDone = true;
   const el = document.createElement('script'); el.async = true; el.crossOrigin = 'anonymous'; el.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(c); document.head.append(el);
   const ins = document.createElement('ins'); ins.className = 'adsbygoogle'; ins.style.display = 'block'; Object.assign(ins.dataset, { adClient: c, adSlot: s, adFormat: 'auto', fullWidthResponsive: 'true' }); $('ad').append(ins); $('ad').hidden = false; (self.adsbygoogle = self.adsbygoogle || []).push({});
 }
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !self.HakiApp) navigator.serviceWorker.register('sw.js');

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">حكي</string>
+    <color name="wall">#4F3FD0</color>
+    <color name="pot">#FFCB2E</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/wall</item>
+        <item name="android:statusBarColor">@color/wall</item>
+        <item name="android:navigationBarColor">@color/wall</item>
+        <item name="android:colorAccent">@color/pot</item>
+    </style>
+</resources>
