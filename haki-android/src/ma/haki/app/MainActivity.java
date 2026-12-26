@@ -16,7 +16,9 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -38,6 +40,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private String waitName, waitMime;
     private byte[] waitData;
+    private PermissionRequest waitMic;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -57,6 +60,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         web.addJavascriptInterface(new Bridge(), "HakiApp");
         web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Chrome());
         setContentView(web);
         web.loadUrl(HOME);
     }
@@ -99,6 +103,22 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Microphone access, for the voice cloning test version. */
+    private class Chrome extends WebChromeClient {
+        @Override
+        public void onPermissionRequest(PermissionRequest r) {
+            boolean ours = HOST.equals(r.getOrigin().getHost());
+            boolean micOnly = r.getResources().length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r.getResources()[0]);
+            if (!ours || !micOnly) { r.deny(); return; }
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                r.grant(r.getResources());
+            } else {
+                waitMic = r;
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2);
+            }
+        }
+    }
+
     private static String mime(String n) {
         if (n.endsWith(".html")) return "text/html";
         if (n.endsWith(".js") || n.endsWith(".mjs")) return "text/javascript";
@@ -132,6 +152,13 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (code == 2) {
+            if (waitMic == null) return;
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) waitMic.grant(waitMic.getResources());
+            else waitMic.deny();
+            waitMic = null;
+            return;
+        }
         if (waitData != null && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) write(waitName, waitMime, waitData);
         else toast("يحتاج الحفظ إلى إذن التخزين");
         waitData = null;

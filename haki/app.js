@@ -19,6 +19,7 @@ const stopSample = () => { sample.pause(); sampling && sampling.classList.remove
 sample.onended = stopSample;
 $('voices').addEventListener('change', e => {
   mem.set('voice', e.target.value); stopSample(); audio.pause();
+  if (e.target.value.startsWith('c:')) return;
   sampling = e.target.closest('.voice'); sampling.classList.add('on'); sample.src = `samples/${e.target.value}.mp3`; sample.play().catch(stopSample);
 });
 $('lang').onchange = () => mem.set('lang', $('lang').value);
@@ -40,7 +41,7 @@ function engine() {
   worker.onmessage = ({ data: m }) => {
     if (!busy) return;
     if (m.type === 'download') progress(m.loaded / m.total, `تحميل محرك الصوت: ${Math.round(m.loaded / 1e6)} من ${Math.round(m.total / 1e6)} ميغا`);
-    else if (m.type === 'progress') { mem.set('ready', 1); $('note').hidden = true; progress(m.value, m.count > 1 ? `الجملة ${m.index + 1} من ${m.count}` : 'جارٍ التحويل'); }
+    else if (m.type === 'progress') { if (!ask.voice.startsWith('c:')) { mem.set('ready', 1); $('note').hidden = true; } progress(m.value, m.count > 1 ? `الجملة ${m.index + 1} من ${m.count}` : 'جارٍ التحويل'); }
     else if (m.type === 'done') { finish(); const rec = { ...ask, mp3: m.mp3, words: m.words, bars: m.bars, duration: m.duration, at: Date.now() }; show(rec, true); saveRec(rec); }
     else if (m.type === 'error') { finish(); console.error(m.detail); if (m.code !== 'empty') { worker.terminate(); worker = null; } fail(m.code); }
   };
@@ -48,11 +49,14 @@ function engine() {
   return worker;
 }
 const ERR = {
+  code: 'رمز الدخول لم يعد صالحًا. افتح «انسخ صوتك» وسجّل الدخول من جديد.',
+  voice: 'تسجيل صوتك غير واضح أو قصير. أعد التسجيل من «انسخ صوتك».',
+  server: 'سيرفر نسخ الصوت لا يجيب الآن. جرّب بعد قليل، أو اختر صوتًا آخر.',
   empty: 'اكتب نصًا فيه كلمات أولًا.',
   network: 'انقطع تحميل محرك الصوت. تأكد من الإنترنت ثم اضغط «حوّل إلى صوت» مرة أخرى.',
   engine: 'لم يستطع جهازك تشغيل محرك الصوت. أغلق التطبيقات الأخرى، أو جرّب متصفح Chrome محدّثًا.'
 };
-const fail = c => { $('err').textContent = ERR[c] || ERR.engine; $('err').hidden = false; };
+const fail = (c, text) => { $('err').textContent = text || ERR[c] || ERR.engine; $('err').hidden = false; };
 function progress(v, label) { const p = Math.round(v * 100); $('fill').style.width = p + '%'; $('fill').parentNode.setAttribute('aria-valuenow', p); if ($('workText').textContent !== label) $('workText').textContent = label; }
 function finish() { busy = false; $('go').disabled = false; $('work').hidden = true; lock && lock.release().catch(() => {}); lock = null; }
 let lock;
@@ -62,7 +66,7 @@ $('form').onsubmit = async e => {
   const text = $('text').value.trim(); if (!text) { fail('empty'); $('text').focus(); return; }
   busy = true; $('go').disabled = true; $('work').hidden = false; progress(0, 'جارٍ التحضير');
   ask = { text, lang: $('lang').value, voice: document.querySelector('[name=voice]:checked').value, speed: +$('speed').value };
-  engine().postMessage({ type: 'speak', ...ask });
+  if (ask.voice.startsWith('c:')) speakClone(ask); else engine().postMessage({ type: 'speak', ...ask });
   try { lock = await navigator.wakeLock.request('screen'); if (!busy) finish(); } catch { /* optional */ }
 };
 $('cancel').onclick = () => { finish(); worker && worker.terminate(); worker = null; };
@@ -130,4 +134,5 @@ function ad() {
   const el = document.createElement('script'); el.async = true; el.crossOrigin = 'anonymous'; el.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(c); document.head.append(el);
   const ins = document.createElement('ins'); ins.className = 'adsbygoogle'; ins.style.display = 'block'; Object.assign(ins.dataset, { adClient: c, adSlot: s, adFormat: 'auto', fullWidthResponsive: 'true' }); $('ad').append(ins); $('ad').hidden = false; (self.adsbygoogle = self.adsbygoogle || []).push({});
 }
+if (self.HAKI_CONFIG && HAKI_CONFIG.cloning) { const s = document.createElement('script'); s.src = 'clone.js'; document.body.append(s); }
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !self.HakiApp) navigator.serviceWorker.register('sw.js');
