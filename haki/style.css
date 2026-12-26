@@ -1,0 +1,60 @@
+@font-face{font-family:Marhey;font-weight:700;font-display:swap;src:url(fonts/marhey-arabic-700-normal.woff2);unicode-range:U+0600-06FF}
+@font-face{font-family:Marhey;font-weight:700;font-display:swap;src:url(fonts/marhey-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Readex;font-weight:400;font-display:swap;src:url(fonts/readex-pro-arabic-400-normal.woff2);unicode-range:U+0600-06FF}
+@font-face{font-family:Readex;font-weight:400;font-display:swap;src:url(fonts/readex-pro-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Readex;font-weight:600;font-display:swap;src:url(fonts/readex-pro-arabic-600-normal.woff2);unicode-range:U+0600-06FF}
+@font-face{font-family:Readex;font-weight:600;font-display:swap;src:url(fonts/readex-pro-latin-600-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+/* Majorelle garden: cobalt walls, lemon pots, cactus green */
+:root{--wall:#4F3FD0;--deep:#2C2091;--pot:#FFCB2E;--ink:#1C1450;--leaf:#17734A;--paper:#fff;--mist:#EFEDFF;--soft:#5D568F;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--wall);color:var(--ink);font:400 1rem/1.75 Readex,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,select,textarea,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pot);outline-offset:3px}.paper :focus-visible{outline-color:var(--wall)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.top,main,footer{width:min(44rem,100% - 2rem);margin-inline:auto}
+.top{padding:1.6rem .4rem 1.2rem;color:#fff;display:flex;align-items:baseline;gap:.9rem;flex-wrap:wrap}
+h1{font:700 3.4rem/1.2 Marhey,Readex,sans-serif;margin:0;color:var(--pot)}
+.top p{margin:0;font-size:1.05rem}
+h2{font:700 1.45rem/1.5 Marhey,Readex,sans-serif;margin:0 0 .6rem}
+.paper{background:var(--paper);border-radius:1.6rem;padding:1.3rem}
+textarea{display:block;width:100%;min-height:11rem;max-height:60vh;border:0;resize:vertical;background:none;font-size:1.3rem;line-height:1.9;padding:.2rem;outline-offset:6px!important;border-radius:.4rem}
+textarea:placeholder-shown{direction:rtl;text-align:right}
+textarea::placeholder{color:#7A74A6;opacity:1}
+.under{display:flex;justify-content:space-between;align-items:center;gap:1rem;font-size:.9rem;color:var(--soft)}
+.link{background:none;border:0;padding:.6rem 0;color:var(--wall);text-decoration:underline;text-underline-offset:.3em;cursor:pointer}
+fieldset{border:0;padding:0;margin:1rem 0 0;min-width:0}legend{padding:0;font-weight:600;margin-bottom:.5rem}
+#voices{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem}
+.voice{position:relative}.voice input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.voice span{display:block;text-align:center;border-radius:1rem;background:var(--mist);padding:.55rem .2rem .5rem;line-height:1.45;font-weight:600;font-size:.98rem}
+.voice small{display:block;font-weight:400;font-size:.78rem;color:var(--soft)}
+.voice input:checked+span{background:var(--wall);color:#fff}.voice input:checked+span small{color:#E4E0FF}
+.voice input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+.voice.on span{box-shadow:0 0 0 4px var(--pot)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin:1.2rem 0}
+.row label{font-weight:600}.row output{font-weight:400;color:var(--soft)}
+select{display:block;width:100%;height:2.9rem;margin-top:.4rem;border:0;border-radius:.8rem;background:var(--mist);padding:0 .6rem;font-size:.95rem}
+input[type=range]{display:block;width:100%;height:2.9rem;margin:.4rem 0 0;accent-color:var(--wall)}
+.go{width:100%;border:0;border-radius:1.1rem;background:var(--pot);font:700 1.5rem/1 Marhey,Readex,sans-serif;padding:1.15rem;cursor:pointer}
+.go:hover{background:#FFD85C}.go:active{transform:translateY(2px)}.go:disabled{background:#E7E4F5;color:var(--soft);cursor:default;transform:none}
+.note{margin:.8rem 0 0;font-size:.9rem;color:var(--soft)}
+.work{margin-top:1rem}.bar{height:.8rem;border-radius:1rem;background:var(--mist);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--leaf);transition:width .25s}
+.err{margin:1rem 0 0;padding:.8rem 1rem;border-radius:.9rem;background:#FFE9E4;color:#8A1F0C}
+.result{margin-top:1rem;background:var(--deep);color:#fff;border-radius:1.6rem;padding:1.4rem 1.3rem}
+.words{margin:0 0 1.2rem;font-size:1.35rem;line-height:2;max-height:15rem;overflow:auto;color:#B9B1F5}
+.words span{cursor:pointer;border-radius:.4rem;padding:.05em .12em}.words .said{color:#fff}.words .now{background:var(--pot);color:var(--ink)}
+.player{display:flex;align-items:center;gap:.9rem;direction:ltr}
+.play{flex:none;width:3.8rem;height:3.8rem;border-radius:50%;border:0;background:var(--pot);cursor:pointer;display:grid;place-items:center}.play svg{width:1.9rem;fill:var(--ink)}
+canvas{flex:1;min-width:0;height:3.8rem;cursor:pointer;touch-action:none}time{font-variant-numeric:tabular-nums;min-width:2.6rem}
+.saves{display:flex;gap:.7rem;margin-top:1.2rem;flex-wrap:wrap}
+.save{flex:1 1 11rem;text-align:center;padding:.85rem 1rem;border-radius:1rem;text-decoration:none;font-weight:600;color:#fff;border:2px solid #8E82F0}.save.main{background:#fff;color:var(--ink);border-color:#fff}
+.ai{margin:1rem 0 0;font-size:.88rem;color:#D3CEFA}
+.ad{margin-top:1rem;min-height:100px}
+.past,.faq{color:#fff;margin-top:2.4rem;padding-inline:.4rem}
+.past ul{list-style:none;margin:0;padding:0}.past li{display:flex;gap:.4rem;border-bottom:1px solid #7B6EE6}
+.past li button{background:none;border:0;color:#fff;padding:.8rem 0;cursor:pointer}.past .open{flex:1;min-width:0;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.past .del{padding-inline:.8rem;text-decoration:underline}
+.small{font-size:.88rem;color:#E4E0FF}
+details{border-bottom:1px solid #7B6EE6}summary{padding:.85rem 0;cursor:pointer;font-weight:600}details p{margin:0 0 1rem;max-width:62ch}
+a{color:inherit}footer{padding:2.4rem .4rem 3rem;color:#fff}
+.doc{background:var(--paper);border-radius:1.6rem;padding:1.5rem 1.4rem}.doc h2{margin-top:1.6rem}.doc li{margin-bottom:.4rem}
+@media(max-width:30rem){h1{font-size:2.8rem}.row{gap:.9rem}.voice span{font-size:.9rem}.voice small{font-size:.72rem}#voices{gap:.35rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

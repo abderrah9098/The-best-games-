@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حكي: تحويل النص إلى صوت مجانًا بالعربية والدارجة</title>
+<meta name="description" content="حوّل أي نص إلى صوت مجانًا، بالعربية والدارجة والإنجليزية والفرنسية. عشرة أصوات، تحميل MP3 وملف ترجمة SRT، بلا تسجيل وبلا حد يومي.">
+<meta name="theme-color" content="#4F3FD0">
+<meta property="og:title" content="حكي: تحويل النص إلى صوت مجانًا">
+<meta property="og:description" content="اكتب نصك، اختر الصوت، وحمّل MP3. مجانًا وبلا تسجيل.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/marhey-arabic-700-normal.woff2">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>حكي</h1>
+  <p>اكتب، والصوت علينا. مجانًا وبلا تسجيل.</p>
+</header>
+<main>
+  <form id="form" class="paper">
+    <label class="sr" for="text">النص</label>
+    <textarea id="text" maxlength="5000" dir="auto" placeholder="اكتب نصك هنا أو الصقه…"></textarea>
+    <div class="under"><button type="button" class="link" id="example">جرّب مثالًا</button><span id="count">0 / 5000</span></div>
+
+    <fieldset class="voices"><legend>الصوت</legend><div id="voices"></div></fieldset>
+
+    <div class="row">
+      <label for="lang">لغة النص<select id="lang"></select></label>
+      <label for="speed">السرعة <output id="speedOut">عادية</output><input id="speed" type="range" min="0.8" max="1.4" step="0.05" value="1.05"></label>
+    </div>
+
+    <button class="go" id="go" type="submit">حوّل إلى صوت</button>
+    <p class="note" id="note">أول مرة فقط: يُحمَّل محرك الصوت على جهازك (115 ميغا). يُستحسن استعمال الواي فاي.</p>
+    <div class="work" id="work" hidden>
+      <div class="bar" role="progressbar" aria-labelledby="workText" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div>
+      <div class="under"><span id="workText" aria-live="polite"></span><button type="button" class="link" id="cancel">إلغاء</button></div>
+    </div>
+    <p class="err" id="err" role="alert" hidden></p>
+  </form>
+
+  <section class="result" id="result" hidden aria-label="التسجيل">
+    <p class="words" id="words" dir="auto"></p>
+    <div class="player">
+      <button id="play" class="play" aria-label="تشغيل"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4l14 8-14 8z"/></svg></button>
+      <canvas id="wave" tabindex="0" role="slider" aria-label="موضع التشغيل" aria-valuemin="0"></canvas>
+      <time id="clock">0:00</time>
+    </div>
+    <div class="saves"><a id="mp3" class="save main" download>تحميل MP3</a><a id="srt" class="save" download>تحميل الترجمة SRT</a></div>
+    <p class="ai">صوت مولّد بالذكاء الاصطناعي. إذا نشرته، أخبر جمهورك بذلك.</p>
+  </section>
+  <div id="ad" class="ad" hidden></div>
+
+  <section class="past" id="past" hidden><h2>تسجيلاتك الأخيرة</h2><ul id="list"></ul><p class="small">محفوظة على هذا الجهاز فقط.</p></section>
+
+  <section class="faq">
+    <h2>أسئلة شائعة</h2>
+    <details><summary>هل يفهم الدارجة؟</summary><p>نعم، اختر «عربية ودارجة». إذا نطق كلمة خطأ، أضف لها الحركات مثل «كَنْهْضَرْ» أو اكتبها كما تُنطق.</p></details>
+    <details><summary>هل يمكنني استعمال الصوت في يوتيوب وتيك توك؟</summary><p>نعم، حتى في فيديو تربح منه. اذكر أن الصوت مولّد بالذكاء الاصطناعي، ولا تستعمله لانتحال شخصية أو نشر معلومات كاذبة. التفاصيل في <a href="terms.html">الشروط</a>.</p></details>
+    <details><summary>أين يذهب النص الذي أكتبه؟</summary><p>لا يغادر جهازك. التحويل يتم داخل متصفحك، ولهذا يحتاج المحرك إلى تحميل أول مرة.</p></details>
+    <details><summary>لماذا التحويل بطيء عندي؟</summary><p>السرعة تعتمد على قوة جهازك. ابدأ بنص قصير، وأبقِ الصفحة مفتوحة أثناء التحويل.</p></details>
+  </section>
+</main>
+<footer><a href="terms.html">الشروط والخصوصية</a></footer>
+<script src="config.js"></script><script src="text.js"></script><script src="app.js"></script>
+</body>
+</html>
