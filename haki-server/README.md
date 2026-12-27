@@ -10,7 +10,7 @@ app_file: app.py
 pinned: false
 ---
 
-Private test server for the Haki app. Needs a secret named `HAKI_CODE` (at least 10 characters).
+Stronger voice cloning for a possible paid version. The app does not use it at the moment. Needs a secret named `HAKI_CODE` (at least 10 characters).
 It stores nothing: each request carries the voice sample and one sentence.
 
 Model: Moroccan voice of [Habibi-TTS](https://huggingface.co/SWivid/Habibi-TTS) by SWivid, labelled Apache 2.0.

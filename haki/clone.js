@@ -1,23 +1,11 @@
-// Voice cloning, private test. The sample stays on this phone and goes to Haki's own server
-// (haki-server/) with each sentence; the server keeps nothing.
-const LEAST = 5, MOST = 14; // seconds
-// The server needs the exact words of the sample, so the reader must say this and nothing else. It also records their consent.
-const PASSAGE = 'هاد الصوت ديالي، وأنا موافق على النسخ ديالو فتطبيق حكي. اليوم الجو زوين، وكنقرا هاد النص بصوتي الطبيعي وبلا زربة.';
-const SERVER = () => address(HAKI_CONFIG.cloneServer || mem.get('server', ''));
-// Accepts the page link of a Hugging Face Space too, since that is what people copy.
-function address(t) {
-  t = t.trim().replace(/[/?#]+$/, ''); const m = /huggingface\.co\/spaces\/([^/]+)\/([^/?#]+)/.exec(t);
-  return m ? `https://${m[1]}-${m[2]}.hf.space`.toLowerCase().replace(/[_.](?=.*\.hf\.space$)/g, '-') : t;
-}
+// "Your voice" feature. Everything happens on this device: the recording is turned into 256 numbers
+// that describe the tone of the voice, and only those are kept.
+const LEAST = 7, MOST = 30; // seconds
+// Read aloud and live, so the recording itself carries the person's consent.
+const PASSAGE = 'هاد الصوت ديالي، وأنا موافق على النسخ ديالو فتطبيق حكي. اليوم الجو زوين، وكنقرا هاد النص بصوتي الطبيعي وبلا زربة. خرجت فالصباح للسوق، وشريت الخبز والزيتون، ورجعت للدار فرحان.';
 
 document.body.insertAdjacentHTML('beforeend', `<dialog id="clone" aria-labelledby="cloneTitle">
   <div class="head"><h2 id="cloneTitle">انسخ صوتك</h2><button type="button" class="link" id="cloneClose">إغلاق</button></div>
-  <form id="codeForm">
-    <p>هذه الميزة في مرحلة التجربة، وتحتاج رمز دخول.</p>
-    <label class="field" id="serverField">عنوان السيرفر<input id="server" type="text" inputmode="url" dir="ltr" placeholder="https://" autocomplete="off"></label>
-    <label class="field">رمز الدخول<input id="code" type="password" dir="ltr" autocomplete="off" required></label>
-    <p><button class="go" id="codeGo">دخول</button></p>
-  </form>
   <form id="cloneForm">
     <ul class="mine" id="mine"></ul>
     <p>اقرأ هذا النص كما هو، بصوتك الطبيعي وفي مكان هادئ:</p>
@@ -25,9 +13,9 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="clone" aria-labelledb
     <button type="button" class="rec" id="rec">ابدأ التسجيل</button>
     <audio id="heard" controls hidden></audio>
     <label class="field">اسم الصوت<input id="cloneName" maxlength="20" value="صوتي" required></label>
-    <label class="agree"><input type="checkbox" id="agree" required><span>هذا صوتي أنا. وأوافق على إرسال التسجيل إلى سيرفر حكي عند كل تحويل، دون أن يُخزَّن هناك.</span></label>
+    <label class="agree"><input type="checkbox" id="agree" required><span>هذا صوتي أنا، وأوافق على نسخ نبرته.</span></label>
     <button class="go" id="cloneGo" disabled>احفظ صوتي</button>
-    <p class="under"><button type="button" class="link" id="codeForget">تسجيل الخروج</button></p>
+    <p class="note">يبقى كل شيء على جهازك. النتيجة صوت قريب من نبرتك، وليست نسخة مطابقة.</p>
   </form>
   <p class="err" id="cloneErr" role="alert" hidden></p>
 </dialog>`);
@@ -47,9 +35,11 @@ function paint() {
     const li = document.createElement('li'), b = document.createElement('button');
     b.type = 'button'; b.className = 'link'; b.textContent = 'حذف'; b.setAttribute('aria-label', 'حذف: ' + c.name);
     b.onclick = () => { if (!confirm(`حذف «${c.name}» نهائيًا؟`)) return; mem.set('clones', JSON.stringify(clones().filter(x => x.id !== c.id))); if (mem.get('voice', '') === 'c:' + c.id) mem.set('voice', 'M2'); paint(); };
-    li.append(c.name, b); return li;
+    // The base voice sets the way of speaking; some suit a given person better than others.
+    const l = document.createElement('label'), s = document.createElement('select'); l.textContent = 'طريقة الكلام'; s.innerHTML = VOICES.map(([id, n, d]) => `<option value="${id}">${n}، ${d}</option>`).join('');
+    s.value = c.base; s.onchange = () => mem.set('clones', JSON.stringify(clones().map(x => x.id === c.id ? { ...x, base: s.value } : x))); l.append(s);
+    li.append(c.name, l, b); return li;
   }));
-  const has = !!mem.get('code', '') && !!SERVER(); $('codeForm').hidden = has; $('cloneForm').hidden = !has; $('serverField').hidden = !!HAKI_CONFIG.cloneServer;
 }
 
 /* ---------- recording ---------- */
@@ -80,38 +70,40 @@ $('rec').onclick = async () => {
   const show = () => { const s = (Date.now() - t0) / 1000; $('rec').textContent = `إيقاف التسجيل  ${clock(s)}`; if (s >= MOST) stopRec(); }; show(); tick = setInterval(show, 200);
 };
 
-/* ---------- access code and saving ---------- */
+/* ---------- making the voice ---------- */
 $('cloneOpen').hidden = false;
 $('cloneOpen').onclick = () => { oops(); paint(); $('clone').showModal(); };
 $('cloneClose').onclick = () => $('clone').close();
 $('clone').onclose = () => { stopRec(); $('heard').pause(); };
-$('codeForm').onsubmit = async e => {
-  e.preventDefault(); oops(); const code = $('code').value.trim(), url = address(HAKI_CONFIG.cloneServer || $('server').value);
-  if (!/^https:\/\/|^http:\/\/localhost/.test(url)) return oops('عنوان السيرفر يجب أن يبدأ بـ https://');
-  if (!/^[\x21-\x7e]+$/.test(code)) return oops('رمز الدخول فيه حروف غير صالحة.');
-  $('codeGo').disabled = true;
-  try { await hakiCall(url, 'check', [code]); mem.set('server', url); mem.set('code', code); $('code').value = ''; paint(); }
-  catch (err) { console.error(err.message); oops(err.code === 'code' ? 'رمز الدخول غير صحيح.' : 'السيرفر لا يجيب. إذا كان نائمًا فقد أيقظته الآن: انتظر دقيقتين ثم جرّب. وتأكد من العنوان.'); }
-  $('codeGo').disabled = false;
-};
-$('codeForget').onclick = () => { mem.set('code', ''); oops(); paint(); };
-$('cloneForm').onsubmit = e => {
-  e.preventDefault(); if (!take || !$('agree').checked) return; oops();
-  const r = new FileReader(), id = Date.now().toString(36), name = $('cloneName').value.trim() || 'صوتي';
-  r.onload = () => {
-    mem.set('clones', JSON.stringify([...clones(), { id, name, said: PASSAGE, voice: r.result }]));
-    if (!clones().some(c => c.id === id)) return oops('لا توجد مساحة كافية. احذف صوتًا قديمًا ثم جرّب.');
-    mem.set('voice', 'c:' + id); $('lang').value = 'ar'; mem.set('lang', 'ar');
-    setTake(null); $('agree').checked = false; $('rec').textContent = 'ابدأ التسجيل'; paint(); $('clone').close(); $('text').focus();
-  };
-  r.readAsDataURL(take);
-};
-
-/* Called by app.js when a cloned voice is selected. */
-function speakClone(req) {
-  const c = clones().find(x => 'c:' + x.id === req.voice);
-  if (req.lang !== 'ar') { finish(); return fail('', 'صوتك المنسوخ يتكلم الدارجة والعربية فقط حاليًا.'); }
-  if (!c || !mem.get('code', '') || !SERVER()) { finish(); return $('cloneOpen').click(); }
-  engine().postMessage({ type: 'clone', text: req.text, lang: 'ar', speed: Math.min(1.5, Math.max(.7, req.speed / 1.05)), server: SERVER(), code: mem.get('code', ''), voice: c.voice.slice(c.voice.indexOf(',') + 1), said: c.said });
+// Decodes the recording, trims silence and evens out the level. Null when it cannot be used.
+async function clean(blob) {
+  const ctx = new OfflineAudioContext(1, 1, 22050), x = (await ctx.decodeAudioData(await blob.arrayBuffer())).getChannelData(0);
+  let peak = 0; for (const v of x) peak = Math.max(peak, Math.abs(v));
+  let a = 0, b = x.length - 1; while (a < b && Math.abs(x[a]) < peak * .05) a++; while (b > a && Math.abs(x[b]) < peak * .05) b--;
+  const y = x.slice(a, b + 1); let e = 0; for (const v of y) e += v * v;
+  const rms = Math.sqrt(e / Math.max(1, y.length)); if (y.length < 5 * 22050 || rms < .004) return null;
+  for (let i = 0; i < y.length; i++) y[i] = Math.max(-1, Math.min(1, y[i] * .1 / rms));
+  return y;
 }
+const toneOf = pcm => new Promise((ok, no) => {
+  const w = new Worker('worker.js'); w.onerror = e => { w.terminate(); no(new Error(e.message)); };
+  w.onmessage = ({ data: m }) => { w.terminate(); m.type === 'tone' ? ok(m.tone) : no(new Error(m.detail)); };
+  w.postMessage({ type: 'enroll', pcm }, [pcm.buffer]);
+});
+$('cloneForm').onsubmit = async e => {
+  e.preventDefault(); if (!take || !$('agree').checked) return; oops();
+  const go = $('cloneGo'), id = Date.now().toString(36), name = $('cloneName').value.trim() || 'صوتي'; go.disabled = true; go.textContent = 'لحظة…';
+  try {
+    const pcm = await clean(take); if (!pcm) { setTake(null); return oops('الصوت غير واضح أو قصير. اقترب من الهاتف وأعد التسجيل.'); }
+    const tone = (await toneOf(pcm)).map(v => +v.toFixed(4));
+    mem.set('clones', JSON.stringify([...clones(), { id, name, tone, base: 'M5' }]));
+    if (!clones().some(c => c.id === id)) return oops('لا توجد مساحة كافية على الجهاز.');
+    mem.set('voice', 'c:' + id); setTake(null); $('agree').checked = false; $('rec').textContent = 'ابدأ التسجيل'; paint(); $('clone').close(); $('text').focus();
+  } catch (err) { console.error(err.message); oops('لم نتمكن من تحليل الصوت. أغلق التطبيقات الأخرى ثم جرّب.'); }
+  finally { go.textContent = 'احفظ صوتي'; go.disabled = !take; }
+};
+// Used by app.js when the person's own voice is selected.
+const cloneOf = v => { const c = clones().find(x => 'c:' + x.id === v); return { voice: c.base, tone: c.tone }; };
+// Voices saved by the earlier server test cannot be used here.
+if (clones().some(c => !c.tone)) mem.set('clones', JSON.stringify(clones().filter(c => c.tone)));
 paint();

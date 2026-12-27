@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.util.Log;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -27,10 +28,14 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Shows the Haki web app from the APK's own assets and saves its files to Downloads. */
 public class MainActivity extends Activity {
@@ -41,6 +46,18 @@ public class MainActivity extends Activity {
     private String waitName, waitMime;
     private byte[] waitData;
     private PermissionRequest waitMic;
+    private final ExecutorService heavy = Executors.newSingleThreadExecutor();
+    private final Native fast = new Native(new Native.Files() {
+        @Override
+        public byte[] read(String name) throws IOException {
+            try (InputStream i = getAssets().open(name)) {
+                ByteArrayOutputStream o = new ByteArrayOutputStream(Math.max(1024, i.available()));
+                byte[] b = new byte[1 << 16];
+                for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n);
+                return o.toByteArray();
+            }
+        }
+    });
 
     @Override
     protected void onCreate(Bundle state) {
@@ -132,6 +149,27 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        /** Answers with hakiNative(id, result); an empty result tells the page to do the work itself. */
+        @JavascriptInterface
+        public void convert(final int id, final String payload) {
+            heavy.execute(new Runnable() {
+                @Override
+                public void run() {
+                    String out = "";
+                    try {
+                        out = fast.convert(payload);
+                    } catch (Exception | LinkageError | OutOfMemoryError e) {
+                        Log.w("Haki", "native converter unavailable", e);
+                    }
+                    final String js = "hakiNative(" + id + ",'" + out + "')";
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() { web.evaluateJavascript(js, null); }
+                    });
+                }
+            });
+        }
+
         @JavascriptInterface
         public void save(final String name, final String mime, String base64) {
             final byte[] data = Base64.decode(base64, Base64.DEFAULT);
@@ -202,6 +240,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        heavy.shutdownNow();
         web.destroy();
         super.onDestroy();
     }

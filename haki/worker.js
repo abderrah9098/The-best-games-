@@ -1,4 +1,4 @@
-// Runs the speech model on the visitor's own device. Text leaves it only for a cloned voice, which Haki's own server speaks.
+// Runs the speech model on the visitor's own device. No text or recording ever leaves it.
 importScripts('text.js', 'lib/lame.js');
 const ORT = new URL('lib/ort/', self.location.href).href;
 const HF = 'https://huggingface.co/';
@@ -33,11 +33,15 @@ async function fetchBytes(url, onBytes) {
 }
 const fetchJson = async url => JSON.parse(new TextDecoder().decode(await fetchBytes(url)));
 
-async function load() {
-  if (sessions) return;
-  if (!self.ort) importScripts(ORT + 'ort.wasm.min.js');
+function runtime() {
+  if (self.ort) return;
+  importScripts(ORT + 'ort.wasm.min.js');
   ort.env.wasm.wasmPaths = ORT;
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+}
+async function load() {
+  if (sessions) return;
+  runtime();
   [cfg, indexer] = await Promise.all([fetchJson(OFFICIAL + 'onnx/tts.json'), fetchJson(OFFICIAL + 'onnx/unicode_indexer.json')]);
   const made = {}; let done = 0;
   for (const [name, url, size, backup] of FILES) {
@@ -94,28 +98,28 @@ function toMp3(pcm, rate) {
   const e = enc.flush(); if (e.length) parts.push(new Uint8Array(e));
   return new Blob(parts, { type: 'audio/mpeg' });
 }
-// One sentence in a cloned voice, from haki-server/.
-async function speakRemote(text, m) {
-  if (!self.hakiCall) importScripts('remote.js');
-  const bin = atob((await hakiCall(m.server, 'speak', [m.code, m.voice, m.said, text, m.speed])).sound), i16 = new Int16Array(bin.length / 2);
-  for (let i = 0; i < i16.length; i++) i16[i] = bin.charCodeAt(2 * i) | bin.charCodeAt(2 * i + 1) << 8;
-  return Float32Array.from(i16, v => v / 32768);
-}
 self.onmessage = async ({ data: m }) => {
   if (m.type === 'cancel') { job++; return; }
-  const cloned = m.type === 'clone';
-  if (m.type !== 'speak' && !cloned) return;
+  if (m.type === 'native') return HakiVoice.answer(m.id, m.result);
+  if (m.type === 'enroll') {
+    try { runtime(); importScripts('voice.js'); post('tone', { tone: await HakiVoice.tone(m.pcm) }); }
+    catch (e) { post('error', { code: 'engine', detail: String(e.message || e) }); }
+    return;
+  }
+  if (m.type !== 'speak') return;
   const mine = ++job, stale = () => mine !== job;
   try {
-    if (!cloned) await load(); if (stale()) return post('cancelled');
-    const st = cloned ? null : await style(m.voice), rate = cloned ? 24000 : cfg.ae.sample_rate;
-    const todo = HakiText.split(m.text, cloned ? 110 : 180).map(p => ({ ...p, spoken: HakiText.normalize(p.text, m.lang) })).filter(p => p.spoken);
+    await load(); if (stale()) return post('cancelled');
+    if (m.tone && !self.HakiVoice) { importScripts('voice.js'); self.HakiVoice = HakiVoice; }
+    if (m.tone) await HakiVoice.load(n => post('download', { loaded: Math.min(n, 44e6), total: 44e6 }), m.native); if (stale()) return post('cancelled');
+    const st = await style(m.voice), rate = m.tone ? HakiVoice.RATE : cfg.ae.sample_rate, share = m.tone ? .5 : 1;
+    const todo = HakiText.split(m.text).map(p => ({ ...p, spoken: HakiText.normalize(p.text, m.lang) })).filter(p => p.spoken);
     if (!todo.length) return post('error', { code: 'empty' });
     const pieces = [], words = []; let at = 0;
     for (let i = 0; i < todo.length; i++) {
-      if (cloned) post('progress', { value: (i + .15) / todo.length, index: i, count: todo.length });
-      const wav = cloned ? await speakRemote(todo[i].spoken, m) : await speak(todo[i].spoken, m.lang, st, m.speed, 8, p => post('progress', { value: (i + p) / todo.length, index: i, count: todo.length }));
+      let wav = await speak(todo[i].spoken, m.lang, st, m.speed, 8, p => post('progress', { value: (i + p * share) / todo.length, index: i, count: todo.length }));
       if (stale()) return post('cancelled');
+      if (m.tone) { wav = await HakiVoice.convert(wav, m.voice, m.tone); if (stale()) return post('cancelled'); }
       const dur = wav.length / rate;
       const [a, b] = voiced(wav);
       words.push(...HakiText.wordTimes(todo[i].text, todo[i].spoken, at + a / rate, at + b / rate, m.lang));
@@ -128,5 +132,5 @@ self.onmessage = async ({ data: m }) => {
     const gain = 0.89 / peak; for (let i = 0; i < pcm.length; i++) pcm[i] *= gain;
     const N = 160, bars = Array.from({ length: N }, (_, b) => { let mx = 0; for (let i = Math.floor(b * pcm.length / N); i < (b + 1) * pcm.length / N; i += 8) mx = Math.max(mx, Math.abs(pcm[i])); return mx; });
     post('done', { mp3: toMp3(pcm, rate), words, bars, duration: pcm.length / rate });
-  } catch (e) { sessions = sessions || null; post('error', { code: e.code || (cloned ? 'server' : /fetch|network|HTTP|load/i.test(e.message) ? 'network' : 'engine'), detail: String(e.message || e) }); }
+  } catch (e) { sessions = sessions || null; post('error', { code: /fetch|network|HTTP|load/i.test(e.message) ? 'network' : 'engine', detail: String(e.message || e) }); }
 };
